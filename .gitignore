@@ -1,0 +1,60 @@
+# SiaDeskService — Rust / Windows. Public source only.
+target/
+temp/
+clipboard/
+stage2/
+
+# Built binaries/archives
+*.exe
+*.old
+*.dll
+*.pdb
+*.zip
+*.nupkg
+
+# Internal SiaGlobe build contract — never on GitHub
+build.json
+
+# Local configuration, credentials, logs, runtime data
+config.json
+credentials.bin
+*.log
+*.log.*
+*.bak
+*.tmp
+_private/
+logs/
+log/
+ui.json
+PASSPORT.JSON
+PassportActive/
+
+# Local captures; showcase/ stays public/tracked
+*.bmp
+*.tmp.png
+/*.jpg
+/*.png
+
+# Secrets and local configuration
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.userprefs
+
+# Patch debris/editor temp
+*.orig
+*.rej
+*.swp
+*~
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Documentation is not published on GitHub
+docs/
+**/docs/
+HANDOFF.md
+**/HANDOFF.md

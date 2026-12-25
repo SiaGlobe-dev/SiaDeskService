@@ -1,0 +1,27 @@
+{
+  "schema": "sia.showcase/1",
+  "id": "SiaDeskService",
+  "lang": "en",
+  "title": "SiaDeskService — remote-access system service",
+  "summary": "Windows background service (Rust, LocalSystem) for SiaDesk: desktop capture, tiled streaming, remote input and HTTP/WebSocket API on 48803. It stores one active JSON passport and relays Stage 2 chunks up to 256 KiB with SHA-256 verification. Controlled by SiaDeskServer, used by SiaDeskClient.",
+  "description": [
+    {"title": "A real Windows service", "text": "Installed SiaDeskService runs as LocalSystem: a session-0 host starts an interactive session-1 worker, so desktop capture and SendInput work where the user is logged in."},
+    {"title": "Screen and input", "text": "DXGI/desktop capture, tiled stream with change map, single JPEG/PNG frames and WebSocket mouse/keyboard input. SiaDeskServer configures it; SiaDeskClient views and controls."},
+    {"title": "Stage 1 — one active passport", "text": "POST /api/passport/publish accepts sia.passport/1 into one active slot with growing revision. GET /api/passport/current returns it plus service_instance_id and peer presence. File bytes are not transferred by this protocol."},
+    {"title": "Stage 2 — data relay", "text": "After JSON paste /api/stage2/request creates a session. The sender uploads chunks up to 262144 bytes; the service stores .part, verifies size and SHA-256 of every resource and serves ready data to the receiver. Repeat requests are idempotent."},
+    {"title": "Boundaries", "text": "The service never deletes target JSON, never touches user target folders and has no access to sender sources. The client/server receiver chooses the target and writes files."}
+  ],
+  "features": [
+    {"title": "HTTP + WebSocket", "text": "Port 48803: /api/health, /api/status, /tiles, /ws, /api/passport/*, /api/stage2/*."},
+    {"title": "Security", "text": "Passwords and additional clients in credentials.bin under Windows DPAPI; optional allowed IP."},
+    {"title": "Passport protocol", "text": "Single slot, revision, service_instance_id and peers; no queues of stale metadata."},
+    {"title": "256 KiB relay", "text": "Sequential offsets, size checks, resource SHA-256, empty files and text/PNG resources."},
+    {"title": "SYSTEM autostart", "text": "main.rs delegates launch to the installed service; the interactive worker enables real input."},
+    {"title": "Honest showcase", "text": "The service has no GUI of its own; images are themed role diagrams, not screenshots of another app."}
+  ],
+  "themes": [
+    {"id": "luma-1", "title": "LUMA-1", "preview": "preview-luma-1.webp", "screen": "screen-luma-1.png"},
+    {"id": "vectra-9", "title": "VECTRA-9", "preview": "preview-vectra-9.webp", "screen": "screen-vectra-9.png"},
+    {"id": "kiber-7", "title": "KIBER-7", "preview": "preview-kiber-7.webp", "screen": "screen-kiber-7.png"}
+  ]
+}

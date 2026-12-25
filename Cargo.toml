@@ -1,0 +1,71 @@
+[package]
+name = "sia-desk-server"
+version = "0.1.85"
+license = "MIT"
+edition = "2021"
+
+[[bin]]
+name = "SiaDeskService"
+path = "src/main.rs"
+
+[dependencies]
+axum = { version = "0.7", features = ["ws"] }
+tower-http = { version = "0.5", features = ["cors"] }
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+futures-util = "0.3"
+chrono = "0.4"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+rand = "0.8"
+# Пароль владельца: шифруется Windows DPAPI (машинная область), см. auth.rs.
+windows-dpapi = "0.2.0"
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_Controls",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Shell",
+    "Win32_Security",
+    "Win32_System_LibraryLoader",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_System_Threading",
+    "Win32_System_SystemInformation",
+    "Win32_System_Services",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_Environment",
+    "Win32_Storage_FileSystem",
+] }
+# Захват экрана входа/блокировки: DXGI Desktop Duplication + рабочие столы.
+windows = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_System_Com",
+    "Win32_System_StationsAndDesktops",
+    "Win32_System_SystemInformation",
+] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+# Остаёмся в debug-сборке (AGENTS §21), но оптимизируем: цикл захвата и JPEG —
+# тяжёлая часть. Это dev-сборка (debug_assertions), не release.
+[profile.dev]
+opt-level = 3
+# Отладочную информацию не кладём в EXE: сборка остаётся debug (проверки живы),
+# но файл не раздувается до сотни мегабайт.
+debug = false
+strip = "debuginfo"
+
+[profile.dev.package."*"]
+opt-level = 3

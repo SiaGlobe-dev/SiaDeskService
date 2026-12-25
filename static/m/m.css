@@ -1,0 +1,698 @@
+/* MIT License · Copyright (c) 2026 Elena Me, SiaGlobe, SiaPLC. Source: siaplc.ru · MANIFEST-CODE-MIT */
+/* SiaGlobe © 2026 · Сайт: http://siaplc.ru · Разработчик: Elena Me · https://vk.ru/siaplc · Лицензия: Free · MANIFEST-FOOTER-MIT */
+:root {
+  --bg: #0B1220;
+  --card: #141C2B;
+  --line: #24314A;
+  --ink: #E6EDF7;
+  --dim: #8FA3BF;
+  --acc: #1A56DB;
+  --ok: #16A34A;
+  --bad: #DC2626;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 17px;
+  overscroll-behavior: none;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
+  min-height: 100%;
+}
+
+.hidden { display: none !important; }
+
+.brand {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: #fff;
+  text-align: center;
+  margin-top: 8vh;
+}
+
+.srv {
+  text-align: center;
+  color: var(--dim);
+  font-size: 15px;
+  margin-bottom: 10px;
+}
+
+.srv.ok { color: var(--ok); }
+.srv.bad { color: var(--bad); }
+
+.lab {
+  color: var(--dim);
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+.field {
+  width: 100%;
+  padding: 15px 14px;
+  font-size: 18px;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  outline: none;
+}
+
+.field:focus { border-color: var(--acc); }
+
+.big {
+  width: 100%;
+  padding: 17px;
+  margin-top: 10px;
+  font-size: 19px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--acc);
+  border: 0;
+  border-radius: 14px;
+}
+
+.big:active { opacity: 0.85; }
+
+.mini {
+  padding: 10px 14px;
+  font-size: 15px;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.err {
+  color: var(--bad);
+  font-size: 15px;
+  min-height: 20px;
+  white-space: pre-wrap;
+}
+
+/* Тумблеры запоминания: подключение и вход. */
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-top: 4px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.check input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--acc);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.who { font-size: 16px; }
+.role { color: var(--dim); font-size: 14px; margin-left: 8px; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 16px;
+}
+
+.row span { color: var(--dim); }
+.row b { font-weight: 600; text-align: right; }
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 240px;
+  display: block;
+  background: #05080F;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  touch-action: none;
+}
+
+#screen {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  image-rendering: auto;
+}
+
+.stage-note {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--dim);
+  font-size: 15px;
+  text-align: center;
+  line-height: 1.5;
+  padding: 20px;
+  pointer-events: none;
+}
+
+/* Прицел: тонкий круг с маленьким крестом внутри.
+   Стоит по центру окна потока; картинка двигается под ним.
+   Цвет приглушённый, чтобы не мешать читать текст на экране. */
+.crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border: 1px solid rgba(170, 210, 240, 0.65);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(5, 10, 18, 0.35);
+  opacity: 0.85;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.crosshair .cross-v,
+.crosshair .cross-h {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background: rgba(190, 220, 245, 0.78);
+  box-shadow: 0 0 1px rgba(0, 0, 0, 0.55);
+}
+
+.crosshair .cross-v {
+  width: 1px;
+  height: 12px;
+  margin: -6px 0 0 0;
+}
+
+.crosshair .cross-h {
+  width: 12px;
+  height: 1px;
+  margin: 0 0 0 -6px;
+}
+
+.crosshair .cross-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2px;
+  height: 2px;
+  margin: -1px 0 0 -1px;
+  border-radius: 50%;
+  background: rgba(220, 240, 255, 0.9);
+}
+
+/* Рабочий экран: панель управления лежит поверх картинки.
+   В портретном/планшетном варианте — снизу, в ландшафтном — справа вертикально. */
+#main {
+  position: relative;
+  gap: 0;
+  padding: calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));
+}
+
+#main .stage { min-height: 0; }
+
+.controls {
+  position: absolute;
+  left: 8px;
+  right: calc(52px + env(safe-area-inset-right));
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 15px;
+  background: rgba(10, 18, 32, 0.72);
+  border: 1px solid rgba(120, 154, 186, 0.28);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 20;
+}
+
+.ctl {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: #dbe9f7;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(140, 170, 200, 0.22);
+  border-radius: 11px;
+  touch-action: manipulation;
+}
+
+.ctl:active { background: rgba(255, 255, 255, 0.16); }
+
+.ctl .ico {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ctl.access {
+  color: #fff;
+  background: rgba(26, 86, 219, 0.82);
+  border-color: rgba(110, 160, 255, 0.5);
+}
+
+.ctl.access .ico-mouse,
+.ctl.access .ico-eye {
+  fill: currentColor;
+  stroke: none;
+}
+
+.ctl.access.view {
+  background: rgba(234, 122, 27, 0.86);
+  border-color: rgba(255, 185, 110, 0.55);
+}
+
+.ratio {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.monitor-wrap {
+  position: relative;
+  display: flex;
+}
+
+.monitor-menu {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 12px;
+  background: rgba(10, 18, 32, 0.94);
+  border: 1px solid rgba(120, 154, 186, 0.32);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34);
+  z-index: 30;
+}
+
+.monitor-menu button {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  color: #dbe9f7;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(140, 170, 200, 0.24);
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.monitor-menu button:active { background: rgba(255, 255, 255, 0.18); }
+
+/* Выход: маленький треугольник в правом нижнем углу. */
+.exit-tri {
+  position: fixed;
+  right: calc(10px + env(safe-area-inset-right));
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  z-index: 25;
+  touch-action: manipulation;
+}
+
+.exit-tri-ico {
+  width: 24px;
+  height: 24px;
+  display: block;
+  overflow: visible;
+}
+
+.exit-tri-ico path {
+  fill: rgba(200, 220, 240, 0.82);
+  stroke: #000;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.exit-tri:active .exit-tri-ico path { fill: #fff; }
+
+/* Команды: отдельная карточка поверх экрана. */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(2, 6, 14, 0.62);
+}
+
+.sheet {
+  width: min(520px, 100%);
+  max-height: min(78vh, 640px);
+  display: flex;
+  flex-direction: column;
+  background: #141c2b;
+  border: 1px solid rgba(120, 154, 186, 0.3);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 10px;
+}
+
+.sheet-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #e6edf7;
+}
+
+.sheet-close {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  color: #dbe9f7;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(140, 170, 200, 0.24);
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+.cmd-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  padding: 0 14px 16px;
+  overflow-y: auto;
+}
+
+.cmd-grid button {
+  min-height: 42px;
+  padding: 8px 10px;
+  text-align: left;
+  color: #e6edf7;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(140, 170, 200, 0.2);
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.cmd-grid button:active { background: rgba(255, 255, 255, 0.16); }
+
+/* Планшет: панель снизу, кнопки чуть крупнее. */
+@media (min-width: 700px) and (orientation: portrait) {
+  .ctl { width: 44px; height: 44px; }
+  .ctl .ico { width: 23px; height: 23px; }
+  .controls { gap: 6px; padding: 6px; }
+}
+
+/* Ландшафт: панель справа, вертикально. */
+@media (orientation: landscape) {
+  .controls {
+    left: auto;
+    right: calc(10px + env(safe-area-inset-right));
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+    flex-direction: column;
+    flex-wrap: nowrap;
+    max-height: calc(100% - 96px);
+    overflow-y: auto;
+  }
+
+  .monitor-menu {
+    left: auto;
+    right: calc(100% + 8px);
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 360px) {
+  .ctl { width: 34px; height: 34px; }
+  .ctl .ico { width: 18px; height: 18px; }
+  .controls { gap: 3px; padding: 3px; }
+}
+
+/* Поле для ввода с телефона: НЕВИДИМОЕ и вне потока страницы.
+   По нему открывается клавиатура Android, но сама страница от него не сжимается,
+   поэтому картинка экрана остаётся на месте и в прежнем масштабе. */
+.typing {
+  position: fixed;
+  left: 8px;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  opacity: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  outline: none;
+  z-index: -1;
+}
+
+.bar {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* Только просмотр: прицела нет, клавиатура и команды недоступны.
+   Ввод на ПК в этом режиме не отправляется вообще (см. send() в m.js). */
+body.view-only .crosshair,
+body.view-only #typeKey,
+body.view-only #commandsBtn,
+body.view-only #commandsSheet {
+  display: none !important;
+}
+
+/* Полный экран: остаётся только картинка с прицелом и кнопка выхода. */
+body.fullscreen {
+  overflow: hidden;
+}
+
+body.fullscreen .controls,
+body.fullscreen .typing {
+  display: none !important;
+}
+
+/* В полном экране треугольник остаётся: он выходит из режима. */
+body.fullscreen .exit-tri { display: flex; }
+
+body.fullscreen #main {
+  padding: 0;
+  gap: 0;
+  min-height: 100%;
+}
+
+body.fullscreen .stage {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: #000;
+}
+
+body.fullscreen .exit-full {
+  display: block;
+}
+
+/* Кнопка выхода из полного экрана — поверх картинки, в углу. */
+.exit-full {
+  position: fixed;
+  right: calc(10px + env(safe-area-inset-right));
+  top: calc(10px + env(safe-area-inset-top));
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  border: 1px solid rgba(120, 154, 186, 0.75);
+  background: rgba(10, 20, 34, 0.55);
+  color: #cfe2f2;
+  font-size: 20px;
+  line-height: 1;
+  z-index: 30;
+  display: none;
+}
+
+/* --- Новая форма входа: та же, что в мобильном приложении --- */
+.login-screen { justify-content: flex-start; align-items: center; }
+/* Карточка по центру, когда есть место, и прокручивается, когда не влезла. */
+.login-card { margin: auto 0; }
+.login-card {
+  width: 100%; max-width: 440px; background: #fff; color: #111522;
+  border: 2px solid #d8dce6; border-radius: 22px; padding: 20px 18px 16px;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, .38);
+  display: flex; flex-direction: column;
+}
+.login-card .login-logo {
+  width: 64px; height: 64px; border-radius: 50%; object-fit: cover; display: block;
+  margin: 2px auto 10px; border: 2px solid #e4e7ef;
+}
+.login-card .lab { color: #39404f; font-size: 15px; font-weight: 800; margin: 8px 0 6px; }
+.login-card .field {
+  width: 100%; background: #fff; color: #111522; border: 2px solid #d8dce6;
+  border-radius: 12px; padding: 11px 13px; font-size: 17px; font-weight: 600;
+}
+.login-card .field::placeholder { color: #5b6b7e; opacity: 1; font-weight: 600; }
+.login-card .field:focus { border-color: #0050fa; box-shadow: 0 0 0 3px rgba(0, 80, 250, .18); }
+.login-card .row { display: flex; gap: 8px; align-items: stretch; }
+.login-card .row .field { flex: 1; min-width: 0; }
+.login-card .eye {
+  flex: 0 0 auto; min-width: 96px; padding: 0 12px; font-size: 14px; font-weight: 800;
+  color: #0050fa; background: #fff; border: 2px solid #0050fa; border-radius: 12px;
+}
+.tumbler-wrap {
+  display: inline-flex; align-items: center; gap: 12px; margin-top: 14px;
+  font-weight: 800; font-size: 15px; color: #111522; cursor: pointer; user-select: none;
+  text-align: left;
+}
+.tumbler-wrap input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+.tumbler {
+  position: relative; width: 62px; height: 34px; border-radius: 999px;
+  background: #cbd2df; transition: background .15s; flex: 0 0 auto;
+}
+.tumbler::before {
+  content: ''; position: absolute; top: 50%; left: 4px; transform: translateY(-50%);
+  width: 26px; height: 26px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: left .15s;
+}
+.tumbler-wrap input:checked + .tumbler { background: #0050fa; }
+.tumbler-wrap input:checked + .tumbler::before { left: 32px; }
+.login-card .big {
+  width: 100%; margin-top: 16px; padding: 12px 18px; font-size: 17px; font-weight: 800;
+  border: 0; border-radius: 12px; background: #0050fa; color: #fff;
+}
+.login-card .big:active { filter: brightness(.93); }
+.login-card .big:disabled { opacity: .55; }
+.login-card .err { min-height: 20px; margin-top: 8px; font-size: 14px; font-weight: 700; color: #c62828; }
+.login-card .srv { margin: 6px 0 0; font-size: 13px; font-weight: 700; color: #4d5568; text-align: left; }
+.login-card .srv.ok { color: #00875a; }
+.login-card .srv.bad { color: #c62828; }
+.login-card .legal {
+  margin-top: 14px; padding-top: 12px; border-top: 2px solid #e4e7ef; text-align: center;
+  font-size: 12px; font-weight: 600; color: #4d5568; line-height: 1.45;
+}
+.login-card .legal a { color: #0050fa; text-decoration: none; font-weight: 700; }
+/* Блок «Обновление» внутри карточки — показывается только в приложении */
+.login-card .upd { margin-top: 12px; border-top: 2px solid #e4e7ef; padding-top: 4px; }
+.login-card .upd summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px;
+  font-size: 17px; font-weight: 900; color: #111522; padding: 8px 2px;
+}
+.login-card .upd summary::-webkit-details-marker { display: none; }
+.login-card .upd .chev { color: #0050fa; font-size: 15px; display: inline-block; transition: transform .15s; }
+.login-card .upd[open] .chev { transform: rotate(90deg); }
+.login-card .upd .cnt { color: #4d5568; font-weight: 700; font-size: 13px; }
+.login-card .upd-body { padding: 2px 0; }
+.login-card .hint { color: #4d5568; font-size: 12px; font-weight: 600; margin-top: 8px; line-height: 1.4; }
+.login-card .err.ok { color: #00875a; }
+.login-card .theme-btn {
+  display: inline-block; margin: 0 auto 10px; padding: 7px 14px; border-radius: 999px;
+  border: 2px solid #d8dce6; color: #0050fa; font-size: 13px; font-weight: 800; cursor: pointer;
+}
+.login-card .theme-btn:active { filter: brightness(.95); }
+
+/* Тёмная карточка (выбор запоминается) */
+body.card-dark .login-card { background: #171b23; color: #f2f4f8; border-color: #2a3140; }
+body.card-dark .login-card .lab { color: #aeb6c6; }
+body.card-dark .login-card .field { background: #0f131a; color: #f2f4f8; border-color: #2a3140; }
+body.card-dark .login-card .field::placeholder { color: #8d96a8; }
+body.card-dark .login-card .eye { background: transparent; color: #7aa8ff; }
+body.card-dark .login-card .tumbler-wrap { color: #f2f4f8; }
+body.card-dark .login-card .tumbler { background: #2a3140; }
+body.card-dark .login-card .err { color: #ff8a80; }
+body.card-dark .login-card .err.ok { color: #3ddc97; }
+body.card-dark .login-card .srv { color: #aeb6c6; }
+body.card-dark .login-card .srv.ok { color: #3ddc97; }
+body.card-dark .login-card .srv.bad { color: #ff8a80; }
+body.card-dark .login-card .upd { border-top-color: #2a3140; }
+body.card-dark .login-card .upd summary { color: #f2f4f8; }
+body.card-dark .login-card .upd .chev { color: #7aa8ff; }
+body.card-dark .login-card .upd .cnt,
+body.card-dark .login-card .hint { color: #8d96a8; }
+body.card-dark .login-card .legal { border-top-color: #2a3140; color: #8d96a8; }
+body.card-dark .login-card .legal a,
+body.card-dark .login-card .theme-btn { color: #7aa8ff; }
+body.card-dark .login-card .theme-btn { border-color: #2a3140; }
+/* Режим «только просмотр»: оранжевая метка, чтобы не забыть */
+.vo {
+  display: inline-block; margin-left: 8px; padding: 3px 9px; border-radius: 999px;
+  background: #f59e0b; color: #fff; font-size: 11.5px; font-weight: 900;
+  vertical-align: middle; white-space: nowrap;
+}
+.vo-hint {
+  margin-top: 8px; padding: 8px 11px; border-radius: 10px;
+  background: #fff3e0; border: 2px solid #f59e0b; color: #7a3d00;
+  font-size: 12.5px; font-weight: 800; line-height: 1.35; text-align: left;
+}
+body.card-dark .vo-hint { background: #3a2a12; color: #ffd79a; border-color: #f59e0b; }
+/* Красная строка последней ошибки — на виду */
+.neterr {
+  margin-top: 8px; padding: 7px 10px; border-radius: 10px;
+  background: #fdecec; border: 2px solid #e57373; color: #8a1c1c;
+  font-size: 12px; font-weight: 700; line-height: 1.35; text-align: left;
+  word-break: break-word;
+}
+body.card-dark .neterr { background: #3a1a1a; border-color: #b71c1c; color: #ffb3b3; }

@@ -1,0 +1,258 @@
+<!-- SiaGlobe © 2026 · Сайт: http://siaplc.ru · Разработчик: Elena Me · https://vk.ru/siaplc · Лицензия: Free · MANIFEST-FOOTER-MIT -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content">
+<meta name="theme-color" content="#0B1220">
+<title>SiaDesk</title>
+<link rel="stylesheet" href="/m/m.css">
+</head>
+<body>
+
+<!-- Экран входа: та же форма, что в мобильном приложении (поля сверху, тумблер снизу) -->
+<section id="login" class="screen login-screen">
+  <form class="login-card" onsubmit="return false">
+    <img class="login-logo" src="data:image/jpeg;base64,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" alt="SiaGlobe">
+
+    <label class="lab" for="user">Логин</label>
+    <input id="user" class="field" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="логин на сервере">
+
+    <label class="lab" for="pass">Пароль</label>
+    <div class="row">
+      <input id="pass" class="field" type="password" autocomplete="current-password" placeholder="пароль на сервере">
+      <button id="eye" class="eye" type="button" title="Показать или скрыть пароль">Показать</button>
+    </div>
+
+    <label class="lab" for="devkey">Ключ устройства</label>
+    <input id="devkey" class="field" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ключ, выданный в SiaDeskServer">
+
+    <label class="tumbler-wrap" title="Логин и пароль останутся на этом устройстве">
+      <input id="rememberAll" type="checkbox" checked>
+      <span class="tumbler"></span>
+      <span>Запоминать всё</span>
+    </label>
+
+    <button id="enter" class="big" type="button">Подключиться</button>
+    <div class="vo-hint" id="vo-hint" hidden>👁 Режим «только просмотр»: ввод на ПК не передаётся</div>
+    <div id="err" class="err"></div>
+    <div id="neterr" class="neterr hidden"></div>
+    <div id="srv" class="srv">проверяю связь…</div>
+
+    <!-- Обновление приложения: показываем только внутри приложения (есть мост SiaApp). -->
+    <details class="upd" id="upd" hidden>
+      <summary><span class="chev">▸</span>Обновление<span class="cnt">ключ-слово</span></summary>
+      <div class="upd-body">
+        <label class="lab" for="updkey">Ключ-слово</label>
+        <input id="updkey" class="field" type="password" autocomplete="off" spellcheck="false" placeholder="секретный ключ от архива">
+        <button id="updbtn" class="big" type="button">Обновить</button>
+        <div id="updmsg" class="err"></div>
+        <div class="hint">Архив: siaplc.ru · папка Android. Ключ-слово запоминается на телефоне.</div>
+      </div>
+    </details>
+
+    <div class="legal">
+      <span id="srvchg" class="theme-btn" role="button" tabindex="0" hidden>⇄ Сменить сервер</span>
+      <span id="cardtheme" class="theme-btn" role="button" tabindex="0">☾ Тёмная тема</span>
+      <div>SiaGlobe © 2026 · <a href="https://siaplc.ru" target="_blank" rel="noopener">siaplc.ru</a></div>
+      <div>Разработчик: Elena Me · Версия: <span id="ver">—</span> · Лицензия: Free</div>
+    </div>
+  </form>
+</section>
+
+<!-- Экран работы -->
+<section id="main" class="screen hidden">
+  <div class="stage" id="stage">
+    <canvas id="screen"></canvas>
+    <div class="crosshair" id="crosshair" aria-hidden="true">
+      <span class="cross-v"></span>
+      <span class="cross-h"></span>
+      <span class="cross-dot"></span>
+    </div>
+    <div class="stage-note" id="note">Соединяюсь с экраном…</div>
+  </div>
+
+  <div class="controls" id="controls" aria-label="Панель управления">
+    <div class="ctl access" id="accessBadge" title="Полный доступ: мышь и клавиатура" aria-label="Полный доступ">
+      <svg class="ico ico-mouse" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M11,1.07C7.05,1.56 4,4.92 4,9H11V1.07M4,15A8,8 0 0,0 12,23A8,8 0 0,0 20,15V11H4V15M13,1.07V9H20C20,4.92 16.95,1.56 13,1.07Z"/>
+      </svg>
+      <svg class="ico ico-eye hidden" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,4.5C17,4.5 21.27,7.61 23,12C21.27,16.39 17,19.5 12,19.5C7,19.5 2.73,16.39 1,12C2.73,7.61 7,4.5 12,4.5M12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7Z"/>
+      </svg>
+    </div>
+
+    <div class="monitor-wrap hidden" id="monitorWrap">
+      <button class="ctl" id="monitorBtn" type="button" title="Выбор монитора" aria-label="Выбор монитора">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>
+        </svg>
+      </button>
+      <div class="monitor-menu hidden" id="monitorMenu"></div>
+    </div>
+
+    <button class="ctl" id="fit" type="button" title="По экрану" aria-label="По экрану">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="5" y="5" width="14" height="14" rx="1"/>
+        <path d="M9 12H5M15 12h4M12 9V5M12 15v4"/>
+      </svg>
+    </button>
+
+    <button class="ctl" id="real" type="button" title="1:1" aria-label="1:1">
+      <span class="ratio">1:1</span>
+    </button>
+
+    <button class="ctl" id="full" type="button" title="Весь экран" aria-label="Весь экран">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
+      </svg>
+    </button>
+
+    <button class="ctl" id="typeKey" type="button" title="Клавиатура" aria-label="Клавиатура">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="2" y="6" width="20" height="12" rx="2"/>
+        <path d="M6 10h1M10 10h1M14 10h1M18 10h1M7 14h10"/>
+      </svg>
+    </button>
+
+    <button class="ctl" id="commandsBtn" type="button" title="Команды" aria-label="Команды">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="16" rx="2"/>
+        <path d="M7 9l3 3-3 3M13 15h4"/>
+      </svg>
+    </button>
+  </div>
+
+  <button id="out" class="exit-tri" type="button" title="Выйти" aria-label="Выйти">
+    <svg class="exit-tri-ico" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 4.5 19 12 6 19.5Z"/>
+    </svg>
+  </button>
+
+  <div class="sheet-backdrop hidden" id="commandsSheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Команды">
+      <div class="sheet-head">
+        <span class="sheet-title">Команды</span>
+        <button class="sheet-close" id="commandsClose" type="button" title="Закрыть" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="cmd-grid" id="cmdGrid"></div>
+    </div>
+  </div>
+
+  <input id="typing" class="typing" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="текст на удалённый ПК">
+</section>
+
+<!-- Выход из полноэкранного режима: одна кнопка поверх картинки -->
+<button id="exitFull" class="exit-full hidden" title="Выйти из полного экрана">✕</button>
+
+<script>
+/* Мелочи формы: глазок у пароля, версия службы, тема карточки.
+   Логика входа — в m.js; обновление приложения — только внутри приложения. */
+(function () {
+  var eye = document.getElementById('eye');
+  var pass = document.getElementById('pass');
+  if (eye && pass) {
+    eye.addEventListener('click', function () {
+      var hidden = pass.type === 'password';
+      pass.type = hidden ? 'text' : 'password';
+      eye.textContent = hidden ? 'Скрыть' : 'Показать';
+      try { pass.focus(); } catch (e) { }
+    });
+  }
+
+  /* Версия — от службы. Через сайт адрес страницы /desk/m, поэтому /api/health
+     без префикса давал 404: путь /api/* на сайте служебный. Считаем базу сами. */
+  var ver = document.getElementById('ver');
+  if (ver) {
+    var apiBase = /\/desk\/m\/?$/.test(location.pathname) ? '/desk/m' : '';
+    fetch(apiBase + '/api/health', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j && j.version) ver.textContent = j.version; })
+      .catch(function () { if (ver.textContent === '—') ver.textContent = 'нет связи'; });
+  }
+
+  /* Режим «только смотрю» приходит от приложения: /m?access=view */
+  if (/[?&]access=view/.test(location.search || '')) {
+    var vh = document.getElementById('vo-hint');
+    if (vh) vh.hidden = false;
+  }
+
+  /* Тема карточки: светлая по умолчанию, выбор запоминается на устройстве. */
+  var KEY = 'siadesk_card_theme';
+  var btn = document.getElementById('cardtheme');
+  function applyTheme(dark) {
+    if (dark) document.body.classList.add('card-dark');
+    else document.body.classList.remove('card-dark');
+    if (btn) btn.textContent = dark ? '☀ Светлая тема' : '☾ Тёмная тема';
+  }
+  var saved = 'light';
+  try { saved = localStorage.getItem(KEY) || 'light'; } catch (e) { }
+  applyTheme(saved === 'dark');
+  if (btn) {
+    var flip = function () {
+      var dark = !document.body.classList.contains('card-dark');
+      applyTheme(dark);
+      try { localStorage.setItem(KEY, dark ? 'dark' : 'light'); } catch (e) { }
+    };
+    btn.addEventListener('click', flip);
+    btn.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); }
+    });
+  }
+
+  /* Обновление приложения — только когда страница открыта внутри приложения. */
+  var bridge = null;
+  try {
+    bridge = (window.SiaApp && typeof window.SiaApp.update === 'function') ? window.SiaApp : null;
+  } catch (e) { bridge = null; }
+  if (!bridge) return;
+
+  var box = document.getElementById('upd');
+  var key = document.getElementById('updkey');
+  var btnUpd = document.getElementById('updbtn');
+  var msg = document.getElementById('updmsg');
+  if (box) box.hidden = false;
+
+  /* Смена сервера — только из приложения (у страницы в браузере адрес один). */
+  var chg = document.getElementById('srvchg');
+  if (chg) {
+    chg.hidden = false;
+    var goSettings = function () {
+      try { bridge.settings(); } catch (e) { }
+    };
+    chg.addEventListener('click', goSettings);
+    chg.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goSettings(); }
+    });
+  }
+
+  function say(text, ok) {
+    if (!msg) return;
+    msg.textContent = text || '';
+    msg.className = 'err' + (ok ? ' ok' : '');
+  }
+
+  if (btnUpd) {
+    btnUpd.addEventListener('click', function () {
+      var k = (key && key.value || '').trim();
+      if (!k) { say('Введите ключ-слово для обновления', false); if (key) key.focus(); return; }
+      btnUpd.disabled = true;
+      say('Скачиваю архив…', false);
+      try { bridge.update(k); }
+      catch (e) { btnUpd.disabled = false; say('Ошибка приложения: ' + e, false); }
+    });
+  }
+
+  /* Приложение отвечает сюда: SiaUi.updateStatus(текст, успех, закончено). */
+  window.SiaUi = {
+    updateStatus: function (text, ok, done) {
+      say(text, !!ok);
+      if (done && btnUpd) btnUpd.disabled = false;
+    },
+    version: function (v) { if (v && ver) ver.textContent = v; }
+  };
+})();
+</script>
+<script src="/m/m.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+  "schema": "sia.showcase/1",
+  "id": "SiaDeskService",
+  "lang": "zh",
+  "title": "SiaDeskService — 远程访问系统服务",
+  "summary": "SiaDesk 的 Windows 后台服务（Rust、LocalSystem）：桌面采集、分块画面流、远程输入以及 48803 端口 HTTP/WebSocket API。保存一个活动 JSON 护照，并中继阶段 2 的 256 KiB 分块、校验 SHA-256。由 SiaDeskServer 管理，由 SiaDeskClient 使用。",
+  "description": [
+    {"title": "真正的 Windows 服务", "text": "安装后的 SiaDeskService 以 LocalSystem 运行：session 0 的 host 启动交互式 session 1 的 worker，因此可在用户桌面进行采集和 SendInput。"},
+    {"title": "画面与输入", "text": "DXGI/桌面采集、带变化图的分块流、单帧 JPEG/PNG 以及 WebSocket 鼠标键盘输入。SiaDeskServer 配置，SiaDeskClient 查看和控制。"},
+    {"title": "阶段 1 — 一个活动护照", "text": "POST /api/passport/publish 把 sia.passport/1 放入唯一 active 插槽，revision 递增。GET /api/passport/current 返回护照、service_instance_id 和双方在线状态；此协议不传文件字节。"},
+    {"title": "阶段 2 — 数据中继", "text": "粘贴 JSON 后 /api/stage2/request 创建会话。发送方上传不超过 262144 字节的分块；服务写入 .part，校验每个资源的大小和 SHA-256，再提供给接收方。重复请求幂等。"},
+    {"title": "职责边界", "text": "服务不删除目标中的 JSON，不操作用户目标文件夹，也无法访问发送方的源文件；目标选择和文件写入由客户端或服务器接收方完成。"}
+  ],
+  "features": [
+    {"title": "HTTP + WebSocket", "text": "端口 48803：/api/health、/api/status、/tiles、/ws、/api/passport/*、/api/stage2/*。"},
+    {"title": "安全", "text": "密码与额外客户端以 Windows DPAPI 保存在 credentials.bin；可限制允许的 IP。"},
+    {"title": "护照协议", "text": "单插槽、revision、service_instance_id 与 peers；不堆积过期元数据。"},
+    {"title": "256 KiB 中继", "text": "顺序偏移、大小检查、资源 SHA-256、空文件及文本/PNG 资源。"},
+    {"title": "SYSTEM 自启动", "text": "main.rs 将启动委托给已安装服务；交互式 worker 提供真实输入。"},
+    {"title": "真实展示", "text": "服务本身没有 GUI；图片是主题化的职责示意图，而不是其他程序的截图。"}
+  ],
+  "themes": [
+    {"id": "luma-1", "title": "LUMA-1", "preview": "preview-luma-1.webp", "screen": "screen-luma-1.png"},
+    {"id": "vectra-9", "title": "VECTRA-9", "preview": "preview-vectra-9.webp", "screen": "screen-vectra-9.png"},
+    {"id": "kiber-7", "title": "KIBER-7", "preview": "preview-kiber-7.webp", "screen": "screen-kiber-7.png"}
+  ]
+}
