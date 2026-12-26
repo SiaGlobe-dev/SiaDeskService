@@ -533,14 +533,6 @@ fn ct_eq(a: &str, b: &str) -> bool {
     diff == 0
 }
 
-/// Есть ли хотя бы один действующий ключ устройства.
-/// Ключ устройства обязателен всегда — без исключений для LAN, localhost
-/// или отсутствия активных устройств. Если ключей ещё нет, вход закрыт,
-/// пока владелец не создаст ключ локальным пультом SiaDeskServer.
-pub fn devices_required(_exe_dir: &Path) -> bool {
-    true
-}
-
 /// Список устройств без соли, хеша и самого ключа.
 pub fn list_devices(exe_dir: &Path) -> Vec<DeviceInfo> {
     read_store(exe_dir)

@@ -204,6 +204,20 @@ fn is_local(addr: &SocketAddr) -> bool {
     addr.ip().is_loopback()
 }
 
+/// Локальная (доверенная) сеть: сам ПК или частный диапазон (LAN).
+fn is_lan(addr: &SocketAddr) -> bool {
+    match addr.ip() {
+        std::net::IpAddr::V4(v4) => v4.is_loopback() || v4.is_private(),
+        std::net::IpAddr::V6(v6) => v6.is_loopback(),
+    }
+}
+
+/// Ключ устройства можно пропустить только при явно включённом доверии
+/// к локальной сети и только для локального/частного адреса клиента.
+fn lan_trusted(st: &AppState, addr: &SocketAddr) -> bool {
+    st.cfg.read().map(|c| c.trust_local_network).unwrap_or(false) && is_lan(addr)
+}
+
 pub fn router(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/", get(root_info))
@@ -512,10 +526,13 @@ async fn devices_list(
         return (StatusCode::FORBIDDEN, Json(serde_json::json!({"ok": false, "error": "только с самого сервера"})))
             .into_response();
     }
+    let trust_lan = st.cfg.read().map(|c| c.trust_local_network).unwrap_or(false);
     Json(serde_json::json!({
         "ok": true,
         "devices": auth::list_devices(&st.exe_dir),
-        "required": auth::devices_required(&st.exe_dir)
+        // Для локального пульта: при доверенной LAN ключ при входе с этого ПК не нужен.
+        "required": !trust_lan,
+        "trust_local_network": trust_lan
     }))
     .into_response()
 }
@@ -573,24 +590,29 @@ async fn auth_login(
 ) -> Response {
     match auth::verify_from(&st.exe_dir, &b.login, &b.password, addr.ip()) {
         Ok(Some(user)) => {
-            // Ключ устройства обязателен ВСЕГДА: для LAN, localhost, VPN и
-            // интернета, а также если активных устройств ещё нет. Никаких
-            // резервных входов только по логину и паролю нет.
-            let device = match auth::verify_device(&st.exe_dir, &b.device_key) {
-                Ok(Some(d)) => d,
-                _ => {
-                    return (
-                        StatusCode::UNAUTHORIZED,
-                        Json(serde_json::json!({
-                            "ok": false,
-                            "error": "Неверный логин, пароль или ключ устройства"
-                        })),
-                    )
-                        .into_response();
+            // Доверенная локальная сеть: при включённом чекбоксе и только с
+            // loopback/частного IPv4-адреса достаточно логина и пароля.
+            // Снаружи и при выключенном доверии ключ устройства обязателен всегда.
+            let trusted_lan = lan_trusted(&st, &addr);
+            let device = if trusted_lan {
+                None
+            } else {
+                match auth::verify_device(&st.exe_dir, &b.device_key) {
+                    Ok(Some(d)) => Some(d),
+                    _ => {
+                        return (
+                            StatusCode::UNAUTHORIZED,
+                            Json(serde_json::json!({
+                                "ok": false,
+                                "error": "Неверный логин, пароль или ключ устройства"
+                            })),
+                        )
+                            .into_response();
+                    }
                 }
             };
-            let device_id = device.id.clone();
-            let device_name = device.name.clone();
+            let device_id = device.as_ref().map(|d| d.id.clone()).unwrap_or_default();
+            let device_name = device.as_ref().map(|d| d.name.clone()).unwrap_or_default();
             // Режимы book/view могут только ПОНИЗИТЬ права до просмотра.
             let role = if b.mode.eq_ignore_ascii_case("book") || b.mode.eq_ignore_ascii_case("view") {
                 auth::ROLE_VIEW.to_string()
@@ -605,7 +627,7 @@ async fn auth_login(
                 format!("клиент {}", b.client.trim())
             };
             let who = if device_name.is_empty() {
-                who
+                if trusted_lan { format!("{who}, доверенная локальная сеть (без ключа устройства)") } else { who }
             } else {
                 format!("{who}, устройство «{device_name}»")
             };

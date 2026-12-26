@@ -1,6 +1,6 @@
 [package]
 name = "sia-desk-server"
-version = "0.1.88"
+version = "0.1.89"
 license = "MIT"
 edition = "2021"
 

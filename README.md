@@ -78,6 +78,7 @@
 - Rust offline-проверка: `cargo check --offline` с локальными `RUSTUP_HOME/CARGO_HOME` контура; публичная сборка — SiaPublish. `target/`, `temp/`, `stage2/`, `clipboard/`, `credentials.bin`, журналы, `*.log`, `*.exe`, `*.zip`, `build.json`, `docs/`, `HANDOFF.md` в Git не допускаются.
 - Секреты (DPAPI-ключи, пароли, токены сессий, `credentials.bin`) не публиковать и не выносить в лог. Перед выпуском — `SiaVault scan`.
 - Проверка после установки: `GET http://127.0.0.1:48803/api/health` → `{ok:true,version,instance_id}`, служба `SiaDeskService` RUNNING/LocalSystem; `/api/passport/current` отвечает; `/api/stage2/requests` доступен; есть journal-записи `стартует из …`, `запуск: передан системной службе … — SYSTEM-работник слушает 48803`.
+- **Вход и локальная сеть.** `open_access` всегда принудительно false, `/api/auth/open` всегда 403. Логин и пароль обязательны. Настройка `trust_local_network` (по умолчанию true для новой установки, меняется чекбоксом «Локальная сеть доверенная» в SiaDeskServer, `POST /api/config`) разрешает только для loopback и частных IPv4-адресов (127.0.0.1, 192.168.*, 10.*, 172.16–31.*) входить по логину и паролю без ключа устройства. Снаружи и при выключенном доверии ключ действующего устройства обязателен всегда, в том числе если ключей ещё нет. Статус отдаёт `trust_local_network`; `/api/devices` для локального пульта — `required: !trust_local_network`.
 
 ## 8. Витрина
 

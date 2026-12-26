@@ -36,8 +36,9 @@ pub struct Config {
     /// Принудительно сбрасывается в false: открытого доступа больше нет.
     #[serde(default)]
     pub open_access: bool,
-    /// Устаревшее поле для совместимости со старыми config.json.
-    /// Принудительно false: ключ устройства требуется с любого адреса.
+    /// Доверенная локальная сеть: подключение с локального/частного адреса
+    /// (127.0.0.1, 192.168.*, 10.*, 172.16–31.*) не требует ключа устройства —
+    /// достаточно логина и пароля. Снаружи ключ обязателен. По умолчанию включено.
     #[serde(default = "default_true")]
     pub trust_local_network: bool,
     /// Автообновление: проверять новую версию при запуске.
@@ -104,7 +105,7 @@ impl Default for Config {
             debug_log: false,
             dev_mode: false,
             open_access: false,
-            trust_local_network: false,
+            trust_local_network: true,
             auto_update: true,
             store: None,
             ext_ip_url: default_ext_ip_url(),
@@ -122,9 +123,9 @@ impl Default for Config {
 
 impl Config {
     pub fn normalized(mut self) -> Self {
-        // Безусловная защита: ключ устройства нужен всегда, открытого входа нет.
+        // Открытого доступа без логина и пароля нет. Доверие к LAN — явная
+        // настройка: она не отключает логин/пароль и не открывает внешние адреса.
         self.open_access = false;
-        self.trust_local_network = false;
         if self.mode != "primary" {
             self.mode = "high".to_string();
         }
