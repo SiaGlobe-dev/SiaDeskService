@@ -32,13 +32,12 @@ pub struct Config {
     /// Режим разработчика: разрешить DevTools (F12) в окне настроек.
     /// По умолчанию выключен — обычному пользователю инспектор закрыт.
     pub dev_mode: bool,
-    /// Открытый доступ (без входа): страница /m работает без логина и пароля.
-    /// Временный режим для проверки — снимает защиту, по умолчанию выключен.
+    /// Устаревшее поле для совместимости со старыми config.json.
+    /// Принудительно сбрасывается в false: открытого доступа больше нет.
     #[serde(default)]
     pub open_access: bool,
-    /// Доверенная локальная сеть: подключение с локального/частного адреса
-    /// (127.0.0.1, 192.168.*, 10.*, 172.16–31.*) не требует ключа устройства —
-    /// достаточно логина и пароля. По умолчанию включено.
+    /// Устаревшее поле для совместимости со старыми config.json.
+    /// Принудительно false: ключ устройства требуется с любого адреса.
     #[serde(default = "default_true")]
     pub trust_local_network: bool,
     /// Автообновление: проверять новую версию при запуске.
@@ -105,7 +104,7 @@ impl Default for Config {
             debug_log: false,
             dev_mode: false,
             open_access: false,
-            trust_local_network: true,
+            trust_local_network: false,
             auto_update: true,
             store: None,
             ext_ip_url: default_ext_ip_url(),
@@ -123,6 +122,9 @@ impl Default for Config {
 
 impl Config {
     pub fn normalized(mut self) -> Self {
+        // Безусловная защита: ключ устройства нужен всегда, открытого входа нет.
+        self.open_access = false;
+        self.trust_local_network = false;
         if self.mode != "primary" {
             self.mode = "high".to_string();
         }

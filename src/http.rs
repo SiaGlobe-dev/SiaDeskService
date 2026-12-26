@@ -204,20 +204,6 @@ fn is_local(addr: &SocketAddr) -> bool {
     addr.ip().is_loopback()
 }
 
-/// Локальная (доверенная) сеть: сам ПК или частный диапазон (LAN).
-fn is_lan(addr: &SocketAddr) -> bool {
-    match addr.ip() {
-        std::net::IpAddr::V4(v4) => v4.is_loopback() || v4.is_private(),
-        std::net::IpAddr::V6(v6) => v6.is_loopback(),
-    }
-}
-
-/// Ключ устройства можно пропустить, если включена доверенная локалка и клиент
-/// пришёл с локального/частного адреса.
-fn lan_trusted(st: &AppState, addr: &SocketAddr) -> bool {
-    st.cfg.read().map(|c| c.trust_local_network).unwrap_or(false) && is_lan(addr)
-}
-
 pub fn router(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/", get(root_info))
@@ -587,29 +573,24 @@ async fn auth_login(
 ) -> Response {
     match auth::verify_from(&st.exe_dir, &b.login, &b.password, addr.ip()) {
         Ok(Some(user)) => {
-            // Если на сервере уже есть доверенные устройства — ключ обязателен.
-            // Исключение — доверенная локалка: с локального/частного адреса ключ
-            // не спрашиваем (настройка trust_local_network). Пока устройств нет,
-            // работает старый вход по логину/паролю — для первой настройки.
-            let device = if auth::devices_required(&st.exe_dir) && !lan_trusted(&st, &addr) {
-                match auth::verify_device(&st.exe_dir, &b.device_key) {
-                    Ok(Some(d)) => Some(d),
-                    _ => {
-                        return (
-                            StatusCode::UNAUTHORIZED,
-                            Json(serde_json::json!({
-                                "ok": false,
-                                "error": "Неверный логин, пароль или ключ устройства"
-                            })),
-                        )
-                            .into_response();
-                    }
+            // Ключ устройства обязателен ВСЕГДА: для LAN, localhost, VPN и
+            // интернета, а также если активных устройств ещё нет. Никаких
+            // резервных входов только по логину и паролю нет.
+            let device = match auth::verify_device(&st.exe_dir, &b.device_key) {
+                Ok(Some(d)) => d,
+                _ => {
+                    return (
+                        StatusCode::UNAUTHORIZED,
+                        Json(serde_json::json!({
+                            "ok": false,
+                            "error": "Неверный логин, пароль или ключ устройства"
+                        })),
+                    )
+                        .into_response();
                 }
-            } else {
-                None
             };
-            let device_id = device.as_ref().map(|d| d.id.clone()).unwrap_or_default();
-            let device_name = device.as_ref().map(|d| d.name.clone()).unwrap_or_default();
+            let device_id = device.id.clone();
+            let device_name = device.name.clone();
             // Режимы book/view могут только ПОНИЗИТЬ права до просмотра.
             let role = if b.mode.eq_ignore_ascii_case("book") || b.mode.eq_ignore_ascii_case("view") {
                 auth::ROLE_VIEW.to_string()
@@ -656,10 +637,9 @@ async fn auth_login(
     }
 }
 
-/// Открытый доступ (config.open_access = true): выдаёт токен без логина и пароля.
-/// Нужен для временного доступа к странице /m «без входа».
-/// Режим приходит от страницы: { "mode": "view" } — плитка «только просмотр».
-/// Когда open_access выключен — 403, и страница показывает обычный вход.
+/// Прежний открытый доступ полностью отключён: без логина, пароля и ключа
+/// устройства токен не выдаётся никогда, даже если open_access осталось true
+/// в старом config.json. Маршрут сохранён только как явный отказ 403.
 #[derive(serde::Deserialize, Default)]
 struct OpenBody {
     #[serde(default)]
@@ -673,39 +653,18 @@ struct OpenQuery {
 }
 
 async fn auth_open(
-    State(st): State<Arc<AppState>>,
-    Query(q): Query<OpenQuery>,
-    body: Option<Json<OpenBody>>,
+    State(_st): State<Arc<AppState>>,
+    Query(_q): Query<OpenQuery>,
+    _body: Option<Json<OpenBody>>,
 ) -> Response {
-    let open = st.cfg.read().map(|c| c.open_access).unwrap_or(false);
-    if !open {
-        return (
-            StatusCode::FORBIDDEN,
-            Json(serde_json::json!({"ok": false, "error": "вход по паролю включён"})),
-        )
-            .into_response();
-    }
-    let mode = body
-        .as_ref()
-        .map(|b| b.mode.trim().to_string())
-        .unwrap_or_default();
-    let view = mode.eq_ignore_ascii_case("view")
-        || mode.eq_ignore_ascii_case("book")
-        || q.access.eq_ignore_ascii_case("view");
-    let role = if view { auth::ROLE_VIEW } else { auth::ROLE_ADMIN };
-    let token = issue_session(&st, role, "открытый доступ", "");
-    log_line_path(
-        &st.log_path,
-        &format!("открытый доступ: выдан токен (open_access, роль {role})"),
-    );
-    Json(serde_json::json!({
-        "ok": true,
-        "token": token,
-        "login": "открытый доступ",
-        "role": role,
-        "expires_in": 900
-    }))
-    .into_response()
+    (
+        StatusCode::FORBIDDEN,
+        Json(serde_json::json!({
+            "ok": false,
+            "error": "Вход только по логину, паролю и ключу устройства"
+        })),
+    )
+        .into_response()
 }
 
 #[derive(serde::Deserialize)]
