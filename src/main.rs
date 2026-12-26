@@ -30,6 +30,7 @@ mod input;
 mod instance;
 mod lz4;
 mod monitor;
+mod networks;
 mod passport;
 mod service;
 mod stage2;

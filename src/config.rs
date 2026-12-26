@@ -41,6 +41,11 @@ pub struct Config {
     /// достаточно логина и пароля. Снаружи ключ обязателен. По умолчанию включено.
     #[serde(default = "default_true")]
     pub trust_local_network: bool,
+    /// Дополнительные доверенные IPv4/IPv6-адреса или сети CIDR, явно
+    /// добавленные администратором к подсетям этого ПК. Работают только при
+    /// включённом trust_local_network. Одиночный адрес хранится как /32 или /128.
+    #[serde(default)]
+    pub extra_trusted_ips: Vec<String>,
     /// Автообновление: проверять новую версию при запуске.
     pub auto_update: bool,
     /// Адрес Sia Store (если задан); иначе берётся из Диспетчера.
@@ -106,6 +111,7 @@ impl Default for Config {
             dev_mode: false,
             open_access: false,
             trust_local_network: true,
+            extra_trusted_ips: Vec::new(),
             auto_update: true,
             store: None,
             ext_ip_url: default_ext_ip_url(),
@@ -126,6 +132,7 @@ impl Config {
         // Открытого доступа без логина и пароля нет. Доверие к LAN — явная
         // настройка: она не отключает логин/пароль и не открывает внешние адреса.
         self.open_access = false;
+        self.extra_trusted_ips = crate::networks::normalize_extra_rules(&self.extra_trusted_ips);
         if self.mode != "primary" {
             self.mode = "high".to_string();
         }

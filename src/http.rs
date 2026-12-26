@@ -204,18 +204,16 @@ fn is_local(addr: &SocketAddr) -> bool {
     addr.ip().is_loopback()
 }
 
-/// Локальная (доверенная) сеть: сам ПК или частный диапазон (LAN).
-fn is_lan(addr: &SocketAddr) -> bool {
-    match addr.ip() {
-        std::net::IpAddr::V4(v4) => v4.is_loopback() || v4.is_private(),
-        std::net::IpAddr::V6(v6) => v6.is_loopback(),
-    }
-}
-
-/// Ключ устройства можно пропустить только при явно включённом доверии
-/// к локальной сети и только для локального/частного адреса клиента.
+/// Ключ устройства можно пропустить только при явно включённом доверии и
+/// только для: loopback; подсети, реально назначенной интерфейсу этого ПК;
+/// либо адреса/CIDR, который администратор вручную добавил в
+/// extra_trusted_ips. Произвольные частные сети (10/8, 172.16/12 и т.п.)
+/// сами по себе не доверяются.
 fn lan_trusted(st: &AppState, addr: &SocketAddr) -> bool {
-    st.cfg.read().map(|c| c.trust_local_network).unwrap_or(false) && is_lan(addr)
+    let cfg = match st.cfg.read() { Ok(c) => c, Err(_) => return false };
+    if !cfg.trust_local_network { return false; }
+    crate::networks::is_local_address(addr)
+        || crate::networks::allowed_by_extra_rules(addr.ip(), &cfg.extra_trusted_ips)
 }
 
 pub fn router(state: Arc<AppState>) -> Router {
@@ -526,13 +524,16 @@ async fn devices_list(
         return (StatusCode::FORBIDDEN, Json(serde_json::json!({"ok": false, "error": "только с самого сервера"})))
             .into_response();
     }
-    let trust_lan = st.cfg.read().map(|c| c.trust_local_network).unwrap_or(false);
+    let cfg = st.cfg_clone();
+    let trust_lan = cfg.trust_local_network;
     Json(serde_json::json!({
         "ok": true,
         "devices": auth::list_devices(&st.exe_dir),
         // Для локального пульта: при доверенной LAN ключ при входе с этого ПК не нужен.
         "required": !trust_lan,
-        "trust_local_network": trust_lan
+        "trust_local_network": trust_lan,
+        "local_networks": crate::networks::local_networks_cidr(),
+        "extra_trusted_ips": cfg.extra_trusted_ips
     }))
     .into_response()
 }
@@ -1029,6 +1030,18 @@ async fn api_config_post(
     if let Some(v) = body.get("trust_local_network").and_then(|x| x.as_bool()) {
         cfg.trust_local_network = v;
     }
+    if let Some(v) = body.get("extra_trusted_ips") {
+        let raw: Vec<String> = match v {
+            serde_json::Value::String(s) => vec![s.clone()],
+            serde_json::Value::Array(items) => items.iter()
+                .filter_map(|x| x.as_str().map(str::to_string)).collect(),
+            _ => Vec::new(),
+        };
+        match crate::networks::parse_extra_rules(&raw) {
+            Ok(rules) => cfg.extra_trusted_ips = rules,
+            Err(e) => return (StatusCode::BAD_REQUEST, Json(serde_json::json!({"ok": false, "error": e}))).into_response(),
+        }
+    }
 
     cfg = cfg.normalized();
     cfg.save(&st.config_path);
@@ -1037,8 +1050,8 @@ async fn api_config_post(
     log_line_path(
         &st.log_path,
         &format!(
-            "настройки обновлены: mode={} quality={} fps={} scale={} draw_cursor={} trust_local_network={}",
-            cfg.mode, cfg.quality, cfg.fps, cfg.scale, cfg.draw_cursor, cfg.trust_local_network
+            "настройки обновлены: mode={} quality={} fps={} scale={} draw_cursor={} trust_local_network={} extra_trusted_ips={}",
+            cfg.mode, cfg.quality, cfg.fps, cfg.scale, cfg.draw_cursor, cfg.trust_local_network, cfg.extra_trusted_ips.join(",")
         ),
     );
 
@@ -1068,6 +1081,8 @@ async fn api_status(State(st): State<Arc<AppState>>, ConnectInfo(addr): ConnectI
         "scale": cfg.scale,
         "draw_cursor": cfg.draw_cursor,
         "trust_local_network": cfg.trust_local_network,
+        "extra_trusted_ips": cfg.extra_trusted_ips,
+        "local_networks": crate::networks::local_networks_cidr(),
         "connections": conn_count(),
         "sessions": sessions,
         "registered": auth::is_registered(&st.exe_dir),
