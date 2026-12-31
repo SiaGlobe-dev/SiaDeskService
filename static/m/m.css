@@ -489,9 +489,183 @@ html, body {
   .controls { gap: 3px; padding: 3px; }
 }
 
-/* Поле для ввода с телефона: НЕВИДИМОЕ и вне потока страницы.
-   По нему открывается клавиатура Android, но сама страница от него не сжимается,
-   поэтому картинка экрана остаётся на месте и в прежнем масштабе. */
+/* ---------- Собственная экранная клавиатура ----------
+   Наложение поверх нижней панели: position:fixed не участвует в раскладке,
+   поэтому stage, canvas и выбранный пользователем масштаб не меняются.
+   Системный IME для неё не вызывается. */
+.osk {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  padding: 5px 2px calc(6px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(11, 20, 35, 0.985), rgba(7, 13, 24, 0.995));
+  border-top: 1px solid rgba(120, 154, 194, 0.38);
+  box-shadow: 0 -12px 30px rgba(0, 0, 0, 0.46);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.osk-head {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 720px;
+  min-height: 34px;
+  margin: 0 auto 5px;
+  padding: 0 4px;
+}
+
+.osk-title {
+  color: var(--dim);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.osk-tools {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+.osk-tool {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  height: 34px;
+  margin-left: 4px;
+  padding: 0 8px;
+  color: #dbe9f7;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(140, 170, 200, 0.24);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.osk-tool.on {
+  color: #fff;
+  background: rgba(26, 86, 219, 0.92);
+  border-color: rgba(110, 160, 255, 0.7);
+}
+
+.osk-tool:active { background: rgba(255, 255, 255, 0.19); }
+.osk-tool.on:active { background: rgba(26, 86, 219, 1); }
+.osk-tool:focus-visible, .osk-key:focus-visible { outline: 2px solid #9cc2ff; outline-offset: 1px; }
+
+/* Backspace перенесён из нижнего ряда в верхний и стоит справа от «Скрыть». */
+.osk-tool.osk-back {
+  min-width: 52px;
+  margin-left: 6px;
+  padding: 0 8px;
+  color: #f3f7ff;
+  background: rgba(39, 58, 88, 0.9);
+  border-color: rgba(140, 170, 200, 0.36);
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.osk-tool.osk-back:active { background: rgba(67, 119, 223, 0.72); }
+
+.osk-rows {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.osk-row {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.osk-row + .osk-row { margin-top: 3px; }
+
+.osk-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 50px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0 2px;
+  color: #f3f7ff;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(140, 170, 200, 0.23);
+  border-radius: 7px;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1;
+  text-transform: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.osk-key:active { background: rgba(67, 119, 223, 0.72); border-color: rgba(150, 190, 255, 0.65); }
+
+.osk-key.osk-fn {
+  padding: 0;
+  color: #dbe9f7;
+  background: rgba(39, 58, 88, 0.86);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.1px;
+}
+
+.osk-bottom { grid-template-columns: 58px 36px minmax(0, 1fr) 36px 64px; }
+
+.osk-key.osk-space {
+  color: #cbd9eb;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.osk-key.osk-enter {
+  color: #fff;
+  background: rgba(26, 86, 219, 0.9);
+  border-color: rgba(110, 160, 255, 0.55);
+  font-size: 26px;
+}
+
+/* Пока клавиатура открыта, её нижний край занимает место панели:
+   скрываем дублирующие плавающие кнопки, чтобы они не выглядывали из-под неё. */
+body.osk-open .controls,
+body.osk-open .exit-tri { visibility: hidden; }
+
+#typeKey.on { color: #fff; background: rgba(26, 86, 219, 0.9); border-color: rgba(110, 160, 255, 0.7); }
+
+@media (max-width: 350px) {
+  .osk-title { display: none; }
+  .osk-key { font-size: 22px; }
+}
+
+@media (orientation: landscape) and (max-height: 430px) {
+  .osk { padding-top: 3px; }
+  .osk-head { min-height: 30px; margin-bottom: 3px; }
+  .osk-tool { height: 30px; }
+  .osk-tool.osk-back { min-width: 48px; font-size: 20px; }
+  .osk-key { height: 40px; font-size: 22px; }
+  .osk-row + .osk-row { margin-top: 3px; }
+  .osk-row { gap: 2px; }
+}
+
+/* Невидимое поле только для физической клавиатуры настольного браузера.
+   inputmode=none и input type без сенсорного фокуса не открывают IME. */
 .typing {
   position: fixed;
   left: 8px;
@@ -533,6 +707,8 @@ body.fullscreen .controls,
 body.fullscreen .typing {
   display: none !important;
 }
+
+body.fullscreen .osk { display: none !important; }
 
 /* В полном экране треугольник остаётся: он выходит из режима. */
 body.fullscreen .exit-tri { display: flex; }

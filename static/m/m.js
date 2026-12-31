@@ -107,9 +107,6 @@
   var canvas = el("screen");
   var ctx = canvas.getContext("2d");
 
-  // Клавиатура телефона открыта? Пока открыта — вид картинки не пересчитываем.
-  var keyboardOpen = false;
-
   function note(text) {
     var n = el("note");
     if (text) { n.textContent = text; n.classList.remove("hidden"); }
@@ -301,6 +298,7 @@
 
   function leave() {
     plog('выход из сессии');
+    closeOsk();
     closeStreams();
     state.token = "";
     state.login = "";
@@ -319,6 +317,11 @@
   /* ------------------------------ экран ------------------------------ */
 
   function openMain() {
+    closeOsk();
+    ['user', 'pass', 'devkey'].forEach(function (id) {
+      var f = el(id);
+      if (f) { try { f.blur(); } catch (e) { } }
+    });
     el("login").classList.add("hidden");
     el("main").classList.remove("hidden");
     applyViewOnly();
@@ -332,7 +335,7 @@
      клавиатуру и команды — ввод на ПК не отправляется вообще. */
   function applyViewOnly() {
     document.body.classList.toggle("view-only", isViewOnly());
-    if (isViewOnly()) closeCommands();
+    if (isViewOnly()) { closeCommands(); closeOsk(); }
   }
 
   function updateAccessBadge() {
@@ -775,17 +778,231 @@
     if (e.target === el("commandsSheet")) closeCommands();
   });
 
-  /* Клавиатура телефона. Кнопка «Клавиатура» ставит фокус в невидимое поле
-     (оно вне потока страницы), Android показывает свою клавиатуру и уменьшает
-     видимую область WebView. onViewportResize вписывает удалённый экран в
-     оставшееся место НАД клавиатурой, чтобы вводимое поле не было перекрыто.
-     После закрытия клавиатуры тот же обработчик возвращает полный масштаб. */
+  /* ---------- собственная клавиатура снизу ----------
+     Клавиатура — наложение внутри #main. Она не меняет размер stage,
+     не фокусирует поле и не открывает системный IME, поэтому картинка и
+     выбранный масштаб остаются на месте. Буквы и знаки уходят штатными
+     командами t <Unicode>, служебные клавиши — k <VK> <down|up>. */
+  var OSK_ROW = {
+    ru: [
+      "й ц у к е н г ш щ з х ъ".split(" "),
+      "ф ы в а п р о л д ж э".split(" "),
+      "ё я ч с м и т ь б ю".split(" ")
+    ],
+    en: [
+      "q w e r t y u i o p".split(" "),
+      "a s d f g h j k l".split(" "),
+      "z x c v b n m".split(" ")
+    ]
+  };
+  var OSK_SYMBOLS = [
+    "1 2 3 4 5 6 7 8 9 0".split(" "),
+    "- _ / : ; ( ) & @ \"".split(" "),
+    "+ = % ! ? № * ' < >".split(" ")
+  ];
+  var osk = { open: false, layer: "letters", lang: "ru", shift: false };
+  try {
+    var oskSaved = localStorage.getItem("siadesk_osk_lang");
+    if (oskSaved === "ru" || oskSaved === "en") osk.lang = oskSaved;
+  } catch (e) { }
+
+  function oskLangTitle() {
+    return osk.lang === "ru" ? "РУС" : "ENG";
+  }
+
+  function oskButton(label, cmd, ch, cls, title) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "osk-key" + (cls ? " " + cls : "");
+    b.textContent = label;
+    if (cmd) b.setAttribute("data-osk-cmd", cmd);
+    if (ch != null) b.setAttribute("data-osk-char", ch);
+    if (title) { b.title = title; b.setAttribute("aria-label", title); }
+    return b;
+  }
+
+  function paintOsk() {
+    var box = el("oskRows");
+    if (!box) return;
+    var isSymbols = osk.layer === "symbols";
+    var rows = isSymbols ? OSK_SYMBOLS : OSK_ROW[osk.lang];
+    box.innerHTML = "";
+    rows.forEach(function (row) {
+      var r = document.createElement("div");
+      r.className = "osk-row";
+      r.style.gridTemplateColumns = "repeat(" + row.length + ",minmax(0,1fr))";
+      row.forEach(function (ch) {
+        var label = ch;
+        if (!isSymbols && osk.shift) label = ch.toUpperCase();
+        r.appendChild(oskButton(label, "", ch, "osk-letter", label));
+      });
+      box.appendChild(r);
+    });
+
+    var bottom = document.createElement("div");
+    bottom.className = "osk-row osk-bottom";
+    bottom.appendChild(oskButton(isSymbols ? "АБВ" : "?123", "layer", null, "osk-fn", isSymbols ? "Буквы" : "Цифры и символы"));
+    bottom.appendChild(oskButton(",", "", ",", "", "Запятая"));
+    bottom.appendChild(oskButton("Пробел", "", " ", "osk-space", "Пробел"));
+    bottom.appendChild(oskButton(".", "", ".", "", "Точка"));
+    bottom.appendChild(oskButton("↵", "enter", null, "osk-fn osk-enter", "Enter"));
+    box.appendChild(bottom);
+
+    var shift = el("oskShift");
+    if (shift) {
+      shift.classList.toggle("hidden", isSymbols);
+      shift.classList.toggle("on", !isSymbols && osk.shift);
+      shift.setAttribute("aria-pressed", osk.shift ? "true" : "false");
+    }
+    var lang = el("oskLang");
+    if (lang) {
+      lang.textContent = oskLangTitle();
+      lang.classList.toggle("hidden", isSymbols);
+    }
+  }
+
+  function setOskLayer(layer) {
+    osk.layer = layer;
+    osk.shift = false;
+    paintOsk();
+  }
+
+  function typeOskChar(ch) {
+    if (!osk.open || isViewOnly()) return;
+    var value = ch;
+    if (osk.layer === "letters" && osk.shift) value = ch.toUpperCase();
+    for (var i = 0; i < value.length; i++) {
+      var cp = value.codePointAt(i);
+      if (cp > 0xffff) i++;
+      send("t " + cp);
+    }
+    if (osk.layer === "letters" && osk.shift) {
+      osk.shift = false;
+      paintOsk();
+    }
+  }
+
+  function pulseOskKey(vk) {
+    send("k " + vk + " 1");
+    setTimeout(function () { send("k " + vk + " 0"); }, 45);
+  }
+
+  var oskRepeatDelay = null;
+  var oskRepeatTimer = null;
+
+  function stopOskRepeat() {
+    if (oskRepeatDelay) { clearTimeout(oskRepeatDelay); oskRepeatDelay = null; }
+    if (oskRepeatTimer) { clearInterval(oskRepeatTimer); oskRepeatTimer = null; }
+  }
+
+  function runOskCommand(cmd) {
+    if (!osk.open || isViewOnly()) return;
+    if (cmd === "layer") { setOskLayer(osk.layer === "symbols" ? "letters" : "symbols"); return; }
+    if (cmd === "enter") { pulseOskKey(13); return; }
+    if (cmd === "backspace") {
+      pulseOskKey(8);
+      stopOskRepeat();
+      oskRepeatDelay = setTimeout(function () {
+        oskRepeatTimer = setInterval(function () { pulseOskKey(8); }, 110);
+      }, 450);
+    }
+  }
+
+  function pressOskButton(button) {
+    if (!button) return;
+    var ch = button.getAttribute("data-osk-char");
+    if (ch != null) { typeOskChar(ch); return; }
+    runOskCommand(button.getAttribute("data-osk-cmd"));
+  }
+
+  function openOsk(on) {
+    if (on && isViewOnly()) return;
+    if (on) { osk.layer = "letters"; osk.shift = false; }
+    osk.open = !!on;
+    if (!osk.open) stopOskRepeat();
+    var box = el("keyboard");
+    if (box) {
+      if (osk.open) paintOsk();
+      box.classList.toggle("hidden", !osk.open);
+    }
+    document.body.classList.toggle("osk-open", osk.open);
+    var btn = el("typeKey");
+    if (btn) {
+      btn.classList.toggle("on", osk.open);
+      btn.setAttribute("aria-pressed", osk.open ? "true" : "false");
+      btn.setAttribute("aria-expanded", osk.open ? "true" : "false");
+    }
+    if (osk.open) {
+      closeCommands();
+      var monitors = el("monitorMenu");
+      if (monitors) monitors.classList.add("hidden");
+    }
+  }
+
+  function closeOsk() { openOsk(false); }
+
+  function hasTouchInput() {
+    if (navigator.maxTouchPoints > 0 || "ontouchstart" in window) return true;
+    try { return !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches); } catch (e) { return false; }
+  }
+
+  /* На телефоне — только собственная клавиатура. На настольном браузере
+     невидимое поле сохраняет ввод с физической клавиатуры. */
   function keyboardFocus() {
-    if (isViewOnly()) return;   /* только просмотр: клавиатуру не вызываем */
+    if (isViewOnly()) return;
+    if (hasTouchInput()) { openOsk(!osk.open); return; }
     var t = el("typing");
-    keyboardOpen = true;
     try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); }
   }
+
+  el("oskShift").addEventListener("click", function () {
+    if (osk.layer !== "letters") return;
+    osk.shift = !osk.shift;
+    paintOsk();
+  });
+  el("oskLang").addEventListener("click", function () {
+    osk.lang = osk.lang === "ru" ? "en" : "ru";
+    osk.shift = false;
+    try { localStorage.setItem("siadesk_osk_lang", osk.lang); } catch (e) { }
+    paintOsk();
+  });
+  el("oskClose").addEventListener("click", closeOsk);
+
+  /* Backspace — в верхней строке справа. Повтор при удержании работает так же,
+     как для нижнего ряда: pointerdown запускает первое нажатие, pointerup
+     на window останавливает таймеры. */
+  var oskBack = el("oskBack");
+  oskBack.addEventListener("pointerdown", function (e) {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    pressOskButton(oskBack);
+  });
+  oskBack.addEventListener("click", function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.detail === 0) pressOskButton(oskBack);
+  });
+
+  el("oskRows").addEventListener("pointerdown", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("button[data-osk-char],button[data-osk-cmd]") : null;
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    pressOskButton(b);
+  });
+  el("oskRows").addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("button[data-osk-char],button[data-osk-cmd]") : null;
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    /* Мышь/палец уже обработаны по pointerdown; click оставляем для
+       активации кнопки с физической клавиатуры (detail === 0). */
+    if (e.detail === 0) pressOskButton(b);
+  });
+  window.addEventListener("pointerup", stopOskRepeat);
+  window.addEventListener("pointercancel", stopOskRepeat);
+  window.addEventListener("blur", stopOskRepeat);
 
   function onViewportResize() {
     if (!canvas.width) return;
@@ -794,6 +1011,7 @@
 
   // Полный экран: кнопка включает и выключает режим; треугольник в углу тоже выходит.
   function setFullscreen(on) {
+    if (on) closeOsk();
     document.body.classList.toggle("fullscreen", on);
     var out = el("out");
     if (out) {
@@ -842,13 +1060,6 @@
 
   /* Класс режима ставим сразу: страница входа тоже знает, что она «только просмотр». */
   applyViewOnly();
-
-  // Клавиатура открыта — экран вписан в видимую область над ней.
-  // Закрылась — возвращаем полный масштаб (событие resize тоже придёт).
-  el("typing").addEventListener("blur", function () {
-    keyboardOpen = false;
-    setTimeout(function () { if (!keyboardOpen) fitScreen(); }, 80);
-  });
 
   window.addEventListener("resize", onViewportResize);
   if (window.visualViewport) window.visualViewport.addEventListener("resize", onViewportResize);

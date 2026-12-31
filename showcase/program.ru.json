@@ -5,23 +5,73 @@
   "title": "SiaDeskService — системная служба удалённого доступа",
   "summary": "Фоновая служба Windows (Rust, LocalSystem) для SiaDesk: захват рабочего стола, тайловый поток, удалённый ввод, HTTP/WebSocket API 48803. Хранит один активный JSON-паспорт и ретранслирует 256-КБ куски этапа 2 с проверкой SHA-256. Управляется SiaDeskServer, используется SiaDeskClient.",
   "description": [
-    {"title": "Работает как настоящая служба", "text": "Установленная служба SiaDeskService — LocalSystem: host в session 0 поднимает worker в интерактивной session 1. Поэтому захват экрана и SendInput доступны там, где работает пользователь."},
-    {"title": "Экран и ввод", "text": "DXGI/захват рабочего стола, тайловый поток с картой изменений, одиночные кадры JPEG/PNG, WebSocket-ввод мыши и клавиатуры. Пульт SiaDeskServer настраивает параметры, клиент SiaDeskClient смотрит и управляет."},
-    {"title": "Этап 1 — один активный паспорт", "text": "POST /api/passport/publish принимает sia.passport/1 только в один слот active с растущей revision. GET /api/passport/current отдаёт паспорт, service_instance_id и присутствие сторон. Байты файлов по этому протоколу не передаются."},
-    {"title": "Этап 2 — ретранслятор данных", "text": "/api/stage2/request создаёт сессию после вставки JSON в цель. Отправитель шлёт куски до 262144 байт, служба пишет .part, проверяет размер и SHA-256 каждого ресурса и отдаёт готовое получателю. Повторный запрос готовой сессии идемпотентен."},
-    {"title": "Границы ответственности", "text": "Служба не трогает целевые папки и JSON-паспорта пользователя, не имеет доступа к исходникам и не отправляет файлы при копировании. Решения о цели и раскладке принимают клиент и сервер-получатель."}
+    {
+      "title": "Работает как настоящая служба",
+      "text": "Установленная служба SiaDeskService — LocalSystem: host в session 0 поднимает worker в интерактивной session 1. Поэтому захват экрана и SendInput доступны там, где работает пользователь."
+    },
+    {
+      "title": "Экран и ввод",
+      "text": "DXGI/захват рабочего стола, тайловый поток с картой изменений, одиночные кадры JPEG/PNG, WebSocket-ввод мыши и клавиатуры. Пульт SiaDeskServer настраивает параметры, клиент SiaDeskClient смотрит и управляет."
+    },
+    {
+      "title": "Этап 1 — один активный паспорт",
+      "text": "POST /api/passport/publish принимает sia.passport/1 только в один слот active с растущей revision. GET /api/passport/current отдаёт паспорт, service_instance_id и присутствие сторон. Байты файлов по этому протоколу не передаются."
+    },
+    {
+      "title": "Этап 2 — ретранслятор данных",
+      "text": "/api/stage2/request создаёт сессию после вставки JSON в цель. Отправитель шлёт куски до 262144 байт, служба пишет .part, проверяет размер и SHA-256 каждого ресурса и отдаёт готовое получателю. Повторный запрос готовой сессии идемпотентен."
+    },
+    {
+      "title": "Границы ответственности",
+      "text": "Служба не трогает целевые папки и JSON-паспорта пользователя, не имеет доступа к исходникам и не отправляет файлы при копировании. Решения о цели и раскладке принимают клиент и сервер-получатель."
+    }
   ],
   "features": [
-    {"title": "HTTP + WebSocket", "text": "API на порту 48803: /api/health, /api/status, /tiles, /ws, /api/passport/*, /api/stage2/*."},
-    {"title": "Безопасность", "text": "Пароли и дополнительные клиенты — в credentials.bin под Windows DPAPI; можно ограничить разрешённый IP."},
-    {"title": "Протокол паспортов", "text": "Один слот, revision, service_instance_id и peers; никаких очередей старых метаданных."},
-    {"title": "Поток 256 КБ", "text": "Последовательные смещения, контроль размера, SHA-256 ресурса, пустые файлы и текст/PNG как ресурсы."},
-    {"title": "Автозапуск SYSTEM", "text": "main.rs делегирует запуск установленной службе; worker в пользовательской сессии обеспечивает реальный ввод."},
-    {"title": "Витрина без обмана", "text": "У службы нет собственного GUI; изображения — тематические схемы её роли, а не скриншоты пульта."}
+    {
+      "title": "HTTP + WebSocket",
+      "text": "API на порту 48803: /api/health, /api/status, /tiles, /ws, /api/passport/*, /api/stage2/*."
+    },
+    {
+      "title": "Безопасность",
+      "text": "Пароли и дополнительные клиенты — в credentials.bin под Windows DPAPI; можно ограничить разрешённый IP."
+    },
+    {
+      "title": "Протокол паспортов",
+      "text": "Один слот, revision, service_instance_id и peers; никаких очередей старых метаданных."
+    },
+    {
+      "title": "Поток 256 КБ",
+      "text": "Последовательные смещения, контроль размера, SHA-256 ресурса, пустые файлы и текст/PNG как ресурсы."
+    },
+    {
+      "title": "Автозапуск SYSTEM",
+      "text": "main.rs делегирует запуск установленной службе; worker в пользовательской сессии обеспечивает реальный ввод."
+    },
+    {
+      "title": "Витрина без обмана",
+      "text": "У службы нет собственного GUI; изображения — тематические схемы её роли, а не скриншоты пульта."
+    }
   ],
   "themes": [
-    {"id": "luma-1", "title": "LUMA-1", "preview": "preview-luma-1.webp", "screen": "screen-luma-1.png"},
-    {"id": "vectra-9", "title": "VECTRA-9", "preview": "preview-vectra-9.webp", "screen": "screen-vectra-9.png"},
-    {"id": "kiber-7", "title": "KIBER-7", "preview": "preview-kiber-7.webp", "screen": "screen-kiber-7.png"}
-  ]
+    {
+      "id": "luma-1",
+      "title": "LUMA-1",
+      "preview": "preview-luma-1.webp",
+      "screen": "screen-luma-1.png"
+    },
+    {
+      "id": "vectra-9",
+      "title": "VECTRA-9",
+      "preview": "preview-vectra-9.webp",
+      "screen": "screen-vectra-9.png"
+    },
+    {
+      "id": "kiber-7",
+      "title": "KIBER-7",
+      "preview": "preview-kiber-7.webp",
+      "screen": "screen-kiber-7.png"
+    }
+  ],
+  "repo": "https://github.com/SiaGlobe-dev/SiaDeskService",
+  "releases_url": "https://github.com/SiaGlobe-dev/SiaDeskService/releases"
 }

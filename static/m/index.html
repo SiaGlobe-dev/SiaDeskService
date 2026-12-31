@@ -108,7 +108,7 @@
       </svg>
     </button>
 
-    <button class="ctl" id="typeKey" type="button" title="Клавиатура" aria-label="Клавиатура">
+    <button class="ctl" id="typeKey" type="button" title="Клавиатура" aria-label="Клавиатура" aria-controls="keyboard" aria-expanded="false">
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
         <rect x="2" y="6" width="20" height="12" rx="2"/>
         <path d="M6 10h1M10 10h1M14 10h1M18 10h1M7 14h10"/>
@@ -139,7 +139,23 @@
     </div>
   </div>
 
-  <input id="typing" class="typing" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="текст на удалённый ПК">
+  <!-- Собственная клавиатура для телефона: рисуется поверх картинки и не
+       открывает системный IME. Скрытое поле оставлено только для настольного
+       браузера без сенсорного ввода; inputmode=none не даёт IME открыться. -->
+  <div class="osk hidden" id="keyboard" role="group" aria-label="Экранная клавиатура">
+    <div class="osk-head">
+      <span class="osk-title">Клавиатура</span>
+      <div class="osk-tools">
+        <button class="osk-tool" id="oskShift" type="button" title="Заглавные буквы" aria-label="Заглавные буквы" aria-pressed="false">⇧</button>
+        <button class="osk-tool" id="oskLang" type="button" title="Переключить язык" aria-label="Переключить язык">РУС</button>
+        <button class="osk-tool osk-close" id="oskClose" type="button" aria-label="Скрыть клавиатуру">Скрыть</button>
+        <button class="osk-tool osk-back" id="oskBack" type="button" data-osk-cmd="backspace" title="Delete / Backspace" aria-label="Delete / Backspace">⌫</button>
+      </div>
+    </div>
+    <div class="osk-rows" id="oskRows"></div>
+  </div>
+
+  <input id="typing" class="typing" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" tabindex="-1" aria-hidden="true" placeholder="текст на удалённый ПК">
 </section>
 
 <!-- Выход из полноэкранного режима: одна кнопка поверх картинки -->
